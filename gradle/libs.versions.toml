@@ -2,7 +2,7 @@
 androidSdk = "37"
 minSdk = "26"
 buildTools = "37.0.0"
-agp = "9.4.1"
+agp = "9.5.3"
 coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
