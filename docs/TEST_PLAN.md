@@ -30,14 +30,18 @@ Se ejecutó con JDK 21 `./gradlew --no-daemon :app:testDebugUnitTest :app:lintDe
 | Instrumentación USB | 2 pruebas superadas en la Chuwi HiPad Air con Android 11 (API 30). Se abrió la pantalla de búsqueda sin iniciar GATT y se conservó la navegación a Ajustes durante la recreación de la Activity. |
 | Comprobaciones USB del APK final | Instalación y arranque correctos. La app detectó MyWhoosh. El diálogo de Android permitió denegar y conceder el permiso de ubicación. El escaneo FTMS terminó por tiempo y la búsqueda ampliada se detuvo mediante el botón. El destino manual persistió al reiniciar el proceso y se restauró la selección de MyWhoosh al terminar. |
 
-La prueba USB cubre la ruta de Android 11. Quedan por ejecutar la recuperación de Bluetooth y ubicación del sistema desactivados, los casos de permisos en Android 12+, las variantes GATT de API 33+ y la conexión de API 37 en equipos físicos. La prueba de MyWhoosh ausente y la exportación offline completa también quedan pendientes.
+### Xiaomi Redmi Note 13 Pro+ 5G con Android 16 (API 36)
+
+La instalación por ADB, incluida la de `:app:connectedDebugAndroidTest`, devolvió `INSTALL_FAILED_USER_RESTRICTED`. El instalador de Android aceptó el mismo APK de depuración al abrirlo desde Descargas. Se verificaron el arranque, la detección de MyWhoosh y la denegación y posterior concesión del permiso de dispositivos cercanos. El escaneo FTMS terminó por tiempo sin error de plataforma y la búsqueda ampliada se detuvo mediante el botón. Las comprobaciones de escaneo no incluyeron una conexión GATT. El instalador interactivo abrió el APK de instrumentación, pero Play Protect solicitó enviarlo a Google para analizarlo. Se canceló esa instalación y las dos pruebas Compose quedan pendientes en el Xiaomi.
+
+Quedan por ejecutar los casos con Bluetooth y ubicación del sistema desactivados, las operaciones GATT de API 33+ con bicicleta y la conexión de API 37 en un equipo compatible. La prueba de MyWhoosh ausente y la exportación offline completa también quedan pendientes.
 
 ## Compatibilidad física
 
 | Android | Bicicleta | Evidencia |
 | --- | --- | --- |
 | Chuwi HiPad Air · Android 11 (API 30) | Bodytone DS25+ | Instalación, arranque, permisos y escaneo verificados. MyWhoosh visible. Inicialización GATT y entrega con bicicleta pendientes. |
-| Xiaomi Redmi Note 13 Pro+ 5G · Android 16 | Bodytone DS25+ | Pendiente. |
+| Xiaomi Redmi Note 13 Pro+ 5G · Android 16 (API 36) | Bodytone DS25+ | Instalación, arranque, permiso de dispositivos cercanos y escaneo verificados. MyWhoosh visible. Inicialización GATT y entrega con bicicleta pendientes. |
 | Otros modelos | FTMS genérico | Experimental. |
 
 Anota versión de la app, versión de Android y de MyWhoosh, modelo de bicicleta, reposo de la consola, resultado de cada ciclo y duración de la sesión. Evita anotar el identificador de unidad. Si la entrega falla, exporta el diagnóstico y compara suscripciones, orden y tiempo de entrega con nRF Connect. Repite la validación completa antes de decidir una primera publicación.
