@@ -18,6 +18,12 @@ Las pruebas JVM usan un transporte que registra todas las operaciones y permite 
 | CA-12 | Instalar en Xiaomi Redmi Note 13 Pro+ 5G (Android 16) y Chuwi HiPad Air (Android 11, API 30). Completar permisos, arranque y lanzamiento en ambos. |
 | CA-13 | Revisar permisos del APK. Con la red desactivada y Bluetooth activo, inicializar y exportar el log localmente. Inspeccionar que no contenga direcciones, nombres ni bytes de frecuencia cardíaca. |
 
+## Regresión de Request Control en 0.1.1
+
+Con transporte simulado, comprobar que no se escribe durante los 500 ms posteriores al segundo CCCD. Una respuesta válida 6 s después de la escritura debe permitir un único Start. Sin respuesta, a los 10 s debe cerrarse la sesión sin Start. Cancelar durante la pausa debe cerrar sin enviar comandos.
+
+Prueba física pendiente con la consola recién despertada. Activar el diagnóstico y seleccionar la bicicleta durante la búsqueda. Comprobar que la cancelación no genera `Scan failed status=-1`. Inicializar y verificar `80 00 01` antes de `07`, seguido de `80 07 01` y telemetría. Si vuelve a expirar, revisar si aparecen indicaciones descartadas y comparar la secuencia con nRF Connect en una conexión independiente.
+
 ## Resultados del 8 de diciembre de 2026
 
 Se ejecutó con JDK 21 `./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:connectedDebugAndroidTest`. Gradle terminó con `BUILD SUCCESSFUL`.

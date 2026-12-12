@@ -133,6 +133,9 @@ class InitializationViewModel(application: Application) : AndroidViewModel(appli
                 }
                 mutableState.update { it.copy(scanCompleted = true) }
                 log.add("Scan completed; results=${seen.size}")
+            } catch (error: CancellationException) {
+                // CancellationException also extends IllegalStateException.
+                throw error
             } catch (error: ScanException) {
                 scanFailed(error.code)
             } catch (_: SecurityException) {

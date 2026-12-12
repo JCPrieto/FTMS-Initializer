@@ -17,6 +17,7 @@ import es.jcprieto.ftmsinitializer.ftms.RecordAssembler
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
@@ -55,6 +56,8 @@ data class SessionTimeouts(
     val connect: Long = 15_000,
     val discover: Long = 10_000,
     val operation: Long = 5_000,
+    val subscriptionSettle: Long = 500,
+    val controlResponse: Long = 10_000,
     val response: Long = 5_000,
     val validation: Long = 15_000,
     val disconnect: Long = 3_000,
@@ -174,6 +177,9 @@ class InitializeBikeUseCase(
             update(state.copy(stage = Stage.Subscribing))
             subscribe(FtmsUuids.controlPoint, 2)
             subscribe(FtmsUuids.indoorBikeData, 1)
+            // Give the console time to activate indications after both CCCD acknowledgements.
+            log.add("Waiting ${timeouts.subscriptionSettle} ms after subscriptions")
+            delay(timeouts.subscriptionSettle)
             update(state.copy(stage = Stage.RequestingControl))
             command(ControlCommand.RequestControl)
             update(state.copy(stage = Stage.Starting))
@@ -194,6 +200,10 @@ class InitializeBikeUseCase(
             fun notification(event: GattEvent.Notification) {
                 if (event.uuid == FtmsUuids.controlPoint && result == null) {
                     result = ControlPointCodec.resultFor(event.value, command)
+                    if (result == null) {
+                        log.add("Ignored control indication for ${command.opcode.hex()}, length=${event.value.size}")
+                        return
+                    }
                     result?.let {
                         log.add("FTMS ${FtmsUuids.controlPoint}: 80 ${command.opcode.hex()} ${it.hex()}")
                         if (command == ControlCommand.Start && it == 1) {
@@ -212,7 +222,9 @@ class InitializeBikeUseCase(
                 timeouts.operation, { transport.writeControl(command.encode()) }, ::notification)
             log.add("Write status=$status")
             requireSuccess(status)
-            val confirmed = queue.timed(timeouts.response) {
+            val timeout = if (command == ControlCommand.RequestControl) timeouts.controlResponse else timeouts.response
+            if (result == null) log.add("Waiting for FTMS 80 ${command.opcode.hex()} up to $timeout ms")
+            val confirmed = queue.timed(timeout) {
                 while (result == null) {
                     (queue.next() as? GattEvent.Notification)?.let(::notification)
                 }
