@@ -41,6 +41,8 @@ class InitializeBikeUseCaseTest {
         runCurrent()
         assertEquals("data cccd 1 0", gatt.calls.last())
         gatt.complete(GattOperation.Descriptor, FtmsUuids.indoorBikeData)
+        advanceTimeBy(500)
+        assertEquals("data cccd 1 0", gatt.calls.last())
         runCurrent()
         assertEquals("write 0", gatt.calls.last())
         gatt.indicate("80 00 01")
@@ -59,6 +61,39 @@ class InitializeBikeUseCaseTest {
         assertTrue(state.canAutoLaunch)
         assertEquals(listOf("connect", "discover", "control cccd 2 0", "data cccd 1 0",
             "write 0", "write 7", "disconnect", "close"), gatt.calls)
+    }
+
+    @Test
+    fun acceptsDelayedControlWithoutRepeatingTheWrite() = runTest {
+        val gatt = FakeGatt { currentTime }.apply { controlResponse = null }
+        launch {
+            kotlinx.coroutines.delay(6_500)
+            assertEquals("write 0", gatt.calls.last())
+            gatt.indicate("80 00 01")
+        }
+        assertTrue(run(gatt).canAutoLaunch)
+        assertEquals(listOf("write 0", "write 7"), gatt.calls.filter { it.startsWith("write") })
+    }
+
+    @Test
+    fun successfulWriteWithoutControlIndicationTimesOutAndNeverStarts() = runTest {
+        val gatt = FakeGatt { currentTime }.apply { controlResponse = null }
+        val state = run(gatt)
+        assertEquals(10_500L, currentTime)
+        assertEquals(Stage.RequestingControl, state.failedStage)
+        assertEquals(Failure.Timeout, state.failure)
+        assertEquals(listOf("write 0"), gatt.calls.filter { it.startsWith("write") })
+        assertClosedWithNoLaunch(gatt, state)
+    }
+
+    @Test
+    fun cancellationDuringSubscriptionPauseNeverWrites() = runTest {
+        val gatt = FakeGatt { currentTime }
+        val job = launch { run(gatt) }
+        advanceTimeBy(250)
+        job.cancelAndJoin()
+        assertFalse(gatt.calls.any { it.startsWith("write") })
+        assertEquals(1, gatt.closed)
     }
 
     @Test
@@ -109,7 +144,7 @@ class InitializeBikeUseCaseTest {
     fun immediateWriteInitiationFailureDoesNotWaitForAnAttCallback() = runTest {
         val gatt = FakeGatt { currentTime }.apply { acceptWrite = false }
         val state = run(gatt)
-        assertEquals(0L, currentTime)
+        assertEquals(500L, currentTime)
         assertEquals(Failure.StartOperation, state.failure)
         assertClosedWithNoLaunch(gatt, state)
     }
